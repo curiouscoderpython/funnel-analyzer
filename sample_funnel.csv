@@ -1,0 +1,11 @@
+step,users,description
+Landing Page,10000,User arrives from ad or organic search
+Sign Up,6200,User creates an account with email and password
+Email Verification,4800,User verifies their email address
+Profile Setup,3500,User completes health profile and intake form
+Insurance Check,2100,User submits insurance or payment details
+Doctor Consultation Booking,1400,User books an initial consultation slot
+Consultation Completed,950,User completes video or async consultation with doctor
+Prescription Issued,820,User receives a prescription from the doctor
+Pharmacy Selection,640,User selects a pharmacy and confirms delivery address
+First Treatment Received,490,User receives and confirms their first treatment
