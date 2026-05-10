@@ -6,7 +6,7 @@ Analyzes patient/user onboarding funnel data from a CSV file,
 identifies friction points, and generates AI-powered fix recommendations.
 
 Usage:
-    python analyze_funnel.py --file your_funnel.csv --api-key YOUR_ANTHROPIC_KEY
+    python analyze_funnel.py --file your_funnel.csv --api-key YOUR_GEMINI_KEY
 
 CSV format (required columns):
     step        - Name of the funnel step
@@ -33,8 +33,7 @@ import pandas as pd
 
 # ── Constants ──────────────────────────────────────────────────────────────────
 
-ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages"
-ANTHROPIC_MODEL   = "claude-opus-4-20250514"
+GEMINI_MODEL      = "gemini-2.0-flash"  # free tier model
 HIGH_DROP_THRESHOLD = 25   # % drop-off that flags a step as high friction
 SEVERE_DROP_THRESHOLD = 40 # % drop-off that flags a step as severe friction
 
@@ -255,23 +254,19 @@ def build_prompt(df: pd.DataFrame) -> str:
     """).strip()
 
 
-def call_claude(prompt: str, api_key: str) -> str:
-    """Call the Anthropic API and return the response text."""
-    headers = {
-        "x-api-key":         api_key,
-        "anthropic-version": "2023-06-01",
-        "content-type":      "application/json",
-    }
+def call_gemini(prompt: str, api_key: str) -> str:
+    """Call the Gemini API and return the response text."""
+    url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
+           f"{GEMINI_MODEL}:generateContent?key={api_key}")
+
     payload = {
-        "model":      ANTHROPIC_MODEL,
-        "max_tokens": 2000,
-        "messages":   [{"role": "user", "content": prompt}],
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"maxOutputTokens": 2000, "temperature": 0.4},
     }
 
-    print("  Calling Claude API for analysis...")
+    print("  Calling Gemini API for analysis...")
     try:
-        resp = requests.post(ANTHROPIC_API_URL, headers=headers,
-                             json=payload, timeout=60)
+        resp = requests.post(url, json=payload, timeout=60)
         resp.raise_for_status()
     except requests.exceptions.HTTPError as e:
         sys.exit(f"[ERROR] API request failed: {e}\nResponse: {resp.text}")
@@ -279,11 +274,10 @@ def call_claude(prompt: str, api_key: str) -> str:
         sys.exit(f"[ERROR] Network error: {e}")
 
     data = resp.json()
-    text_blocks = [b["text"] for b in data.get("content", []) if b.get("type") == "text"]
-    if not text_blocks:
-        sys.exit("[ERROR] No text in API response. Full response:\n" + json.dumps(data, indent=2))
-
-    return "\n".join(text_blocks)
+    try:
+        return data["candidates"][0]["content"]["parts"][0]["text"]
+    except (KeyError, IndexError):
+        sys.exit("[ERROR] Unexpected API response:\n" + json.dumps(data, indent=2))
 
 
 # ── Report Writing ─────────────────────────────────────────────────────────────
@@ -336,17 +330,17 @@ def parse_args():
         """)
     )
     parser.add_argument("--file",    required=True,  help="Path to funnel CSV file")
-    parser.add_argument("--api-key", required=False, help="Anthropic API key (or set ANTHROPIC_API_KEY env var)")
+    parser.add_argument("--api-key", required=False, help="Gemini API key (or set GEMINI_API_KEY env var)")
     parser.add_argument("--out-dir", default=".",    help="Directory to save outputs (default: current dir)")
-    return parser.parse_args()
+    return parser.parse_args()    
 
 
 def main():
     args = parse_args()
 
-    api_key = args.api_key or os.environ.get("ANTHROPIC_API_KEY", "")
+    api_key = args.api_key or os.environ.get("GEMINI_API_KEY", "")
     if not api_key:
-        sys.exit("[ERROR] Provide your Anthropic API key via --api-key or ANTHROPIC_API_KEY env var.")
+        sys.exit("[ERROR] Provide your Gemini API key via --api-key or GEMINI_API_KEY env var.")
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -373,7 +367,7 @@ def main():
 
     print("\n[4/4] Running AI analysis...")
     prompt      = build_prompt(df)
-    ai_analysis = call_claude(prompt, api_key)
+    ai_analysis = call_gemini(prompt, api_key)
     write_report(df, ai_analysis, chart_path, report_path, args.file)
 
     # Print summary to terminal

@@ -58,20 +58,20 @@ cd funnel-analyzer
 pip install -r requirements.txt
 ```
 
-You'll need an [Anthropic API key](https://console.anthropic.com/).
+You'll need a free [Google Gemini API key](https://aistudio.google.com/app/apikey) — no credit card required.
 
 ---
 
 ## Usage
 
 ```bash
-python analyze_funnel.py --file your_funnel.csv --api-key sk-ant-...
+python analyze_funnel.py --file your_funnel.csv --api-key YOUR_GEMINI_KEY
 ```
 
 Or set your key as an environment variable:
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...
+export GEMINI_API_KEY=YOUR_GEMINI_KEY
 python analyze_funnel.py --file your_funnel.csv
 ```
 
@@ -80,7 +80,7 @@ python analyze_funnel.py --file your_funnel.csv
 | Flag | Description | Default |
 |------|-------------|---------|
 | `--file` | Path to your CSV file | required |
-| `--api-key` | Anthropic API key | env var fallback |
+| `--api-key` | Gemini API key | env var fallback |
 | `--out-dir` | Where to save chart + report | current directory |
 
 ---
