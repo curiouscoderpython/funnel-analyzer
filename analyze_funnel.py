@@ -33,7 +33,7 @@ import pandas as pd
 
 # ── Constants ──────────────────────────────────────────────────────────────────
 
-GEMINI_MODEL      = "gemini-2.0-flash"  # free tier model
+GROQ_MODEL        = "llama-3.3-70b-versatile"  # free tier model
 HIGH_DROP_THRESHOLD = 25   # % drop-off that flags a step as high friction
 SEVERE_DROP_THRESHOLD = 40 # % drop-off that flags a step as severe friction
 
@@ -254,19 +254,23 @@ def build_prompt(df: pd.DataFrame) -> str:
     """).strip()
 
 
-def call_gemini(prompt: str, api_key: str) -> str:
-    """Call the Gemini API and return the response text."""
-    url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
-           f"{GEMINI_MODEL}:generateContent?key={api_key}")
-
+def call_groq(prompt: str, api_key: str) -> str:
+    """Call the Groq API and return the response text."""
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type":  "application/json",
+    }
     payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"maxOutputTokens": 2000, "temperature": 0.4},
+        "model":       GROQ_MODEL,
+        "messages":    [{"role": "user", "content": prompt}],
+        "max_tokens":  2000,
+        "temperature": 0.4,
     }
 
-    print("  Calling Gemini API for analysis...")
+    print("  Calling Groq API for analysis...")
     try:
-        resp = requests.post(url, json=payload, timeout=60)
+        resp = requests.post("https://api.groq.com/openai/v1/chat/completions",
+                             headers=headers, json=payload, timeout=60)
         resp.raise_for_status()
     except requests.exceptions.HTTPError as e:
         sys.exit(f"[ERROR] API request failed: {e}\nResponse: {resp.text}")
@@ -275,7 +279,7 @@ def call_gemini(prompt: str, api_key: str) -> str:
 
     data = resp.json()
     try:
-        return data["candidates"][0]["content"]["parts"][0]["text"]
+        return data["choices"][0]["message"]["content"]
     except (KeyError, IndexError):
         sys.exit("[ERROR] Unexpected API response:\n" + json.dumps(data, indent=2))
 
@@ -330,7 +334,7 @@ def parse_args():
         """)
     )
     parser.add_argument("--file",    required=True,  help="Path to funnel CSV file")
-    parser.add_argument("--api-key", required=False, help="Gemini API key (or set GEMINI_API_KEY env var)")
+    parser.add_argument("--api-key", required=False, help="Groq API key (or set GROQ_API_KEY env var)")
     parser.add_argument("--out-dir", default=".",    help="Directory to save outputs (default: current dir)")
     return parser.parse_args()    
 
@@ -338,9 +342,9 @@ def parse_args():
 def main():
     args = parse_args()
 
-    api_key = args.api_key or os.environ.get("GEMINI_API_KEY", "")
+    api_key = args.api_key or os.environ.get("GROQ_API_KEY", "")
     if not api_key:
-        sys.exit("[ERROR] Provide your Gemini API key via --api-key or GEMINI_API_KEY env var.")
+        sys.exit("[ERROR] Provide your Groq API key via --api-key or GROQ_API_KEY env var.")
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -367,7 +371,7 @@ def main():
 
     print("\n[4/4] Running AI analysis...")
     prompt      = build_prompt(df)
-    ai_analysis = call_gemini(prompt, api_key)
+    ai_analysis = call_groq(prompt, api_key)
     write_report(df, ai_analysis, chart_path, report_path, args.file)
 
     # Print summary to terminal

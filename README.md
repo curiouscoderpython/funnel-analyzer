@@ -2,7 +2,7 @@
 
 A command-line tool that analyzes patient and user onboarding funnels, identifies friction points, and generates AI-powered recommendations — powered by Claude (Anthropic).
 
-Built as a practical PM tool for understanding where users abandon onboarding flows and what to do about it.
+Built as a practical PM tool for understanding where users abandon onboarding flows and what to do about it. Powered by Groq (Llama 3.3 70B) — free, no credit card required.
 
 ---
 
@@ -58,20 +58,20 @@ cd funnel-analyzer
 pip install -r requirements.txt
 ```
 
-You'll need a free [Google Gemini API key](https://aistudio.google.com/app/apikey) — no credit card required.
+You'll need a free [Groq API key](https://console.groq.com) — no credit card required.
 
 ---
 
 ## Usage
 
 ```bash
-python analyze_funnel.py --file your_funnel.csv --api-key YOUR_GEMINI_KEY
+python analyze_funnel.py --file your_funnel.csv --api-key YOUR_GROQ_KEY
 ```
 
 Or set your key as an environment variable:
 
 ```bash
-export GEMINI_API_KEY=YOUR_GEMINI_KEY
+export GROQ_API_KEY=YOUR_GROQ_KEY
 python analyze_funnel.py --file your_funnel.csv
 ```
 
@@ -80,7 +80,7 @@ python analyze_funnel.py --file your_funnel.csv
 | Flag | Description | Default |
 |------|-------------|---------|
 | `--file` | Path to your CSV file | required |
-| `--api-key` | Gemini API key | env var fallback |
+| `--api-key` | Groq API key | env var fallback |
 | `--out-dir` | Where to save chart + report | current directory |
 
 ---
